@@ -66,13 +66,22 @@ node serve.js . 5310
 
 ## 界面
 
-| ① 复制后点一下，弹确认卡 | ② 确认才进轴，按真实时间排布 | ③ 到点它来催，邮件说人话 |
-|---|---|---|
-| ![确认卡](img/s1.png) | ![时间轴](img/s2.png) | ![提醒](img/s3.png) |
+<table>
+<tr>
+<td align="center" width="33%"><img src="img/ui-timeline.png" width="270" alt="时间轴"><br><b>① 时间轴</b><br><sub>横轴是真实时间，「现在」一根红线，节点按时间戳落位，上下交替挂卡片</sub></td>
+<td align="center" width="33%"><img src="img/ui-confirm.png" width="270" alt="确认卡"><br><b>② 确认卡</b><br><sub>字段全可改、原文高亮对照；不点「加入时间轴」绝不入库</sub></td>
+<td align="center" width="33%"><img src="img/ui-remind.png" width="270" alt="提醒"><br><b>③ 到点提醒</b><br><sub>下一条 + 之后的排队；邮件会配一张梗图，说人话</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="img/ui-multi.png" width="270" alt="多时间备选"><br><b>④ 多时间备选</b><br><sub>一句话里有好几个时间（报名期、各场次），点一下换成它</sub></td>
+<td align="center"><img src="img/ui-detail.png" width="270" alt="事件详情"><br><b>⑤ 事件详情</b><br><sub>原话溯源、提醒计划、变更记录；标记完成 / 取消随时能撤</sub></td>
+<td align="center"><img src="img/ui-settings.png" width="270" alt="设置"><br><b>⑥ 设置</b><br><sub>采集、免打扰、通勤缓冲、发信配置、自检都在这一页</sub></td>
+</tr>
+</table>
 
-更多截图见 [`shots/`](shots/)，一页纸介绍见 [`onepager.html`](onepager.html)。
+更多截图见 [`shots/`](shots/)（真机尺寸 940×2300），一页纸介绍见 [`onepager.html`](onepager.html)。
 
-![一页纸介绍](img/onepager.png)
+<img src="img/onepager.png" width="760" alt="一页纸介绍">
 
 ---
 
@@ -195,7 +204,7 @@ node serve.js . 5310
 │   ├── mail-config.example.json  # 配置模板（真实的 mail-config.json 不入库）
 │   ├── gen_icon.py / gen_memes.py # 图标与梗图生成脚本
 │   └── memes/                # 内置 6 张梗图
-├── img/                      # README / 一页纸用的裁切图
+├── img/                      # 界面截图（ui-*.png）与一页纸素材
 ├── shots/                    # 真机尺寸截图
 └── tools/run-tests.js        # Node 端测试跑批
 ```
@@ -268,6 +277,23 @@ node tools/run-tests.js
 ```
 
 跑通说明 `core.js` 的行为没坏。应用内「设置 → 自检 → 运行」跑的是同一份用例。
+
+### 截图怎么来的
+
+上图的截图不是拼的，是用无头 Chrome 按真机尺寸直接渲染页面拿的，可复现：
+
+```bash
+node app/serve.js app 5310
+# 时间轴
+chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 \
+  --window-size=480,1040 --virtual-time-budget=6000 \
+  --screenshot=img/ui-timeline.png \
+  "http://127.0.0.1:5310/index.html?seed=1&shot=1&ob=0"
+# 提醒页 / 设置页 / 详情卡
+#   &view=remind  &view=settings  &sheet=detail
+```
+
+`?seed=1` 灌演示数据、`?view=` 切页、`?sheet=` 直接开某张卡、`?now=` 钉死"现在"，六张图用的是同一份演示数据。
 
 ---
 
