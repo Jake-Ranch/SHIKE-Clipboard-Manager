@@ -72,6 +72,8 @@ node serve.js . 5310
 
 更多截图见 [`shots/`](shots/)，一页纸介绍见 [`onepager.html`](onepager.html)。
 
+![一页纸介绍](img/onepager.png)
+
 ---
 
 ## 功能
