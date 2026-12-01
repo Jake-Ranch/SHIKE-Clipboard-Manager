@@ -1,5 +1,5 @@
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = process.argv[2], port = +process.argv[3];
+const root = path.resolve(process.argv[2] || '.'), port = +process.argv[3] || 5310;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.pdf': 'application/pdf', '.json': 'application/json; charset=utf-8' };
 http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
