@@ -1,0 +1,20 @@
+# ---- 本地凭据：绝对不要提交 ----
+app/mail-config.json
+.env
+.env.*
+*.local.json
+
+# ---- 构建/本地生成物 ----
+拾刻.zip
+preview.png
+拾刻-一页纸作品介绍.pdf
+img/qr.png
+node_modules/
+
+# ---- 一次性截图裁剪脚本 ----
+crop*.py
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini

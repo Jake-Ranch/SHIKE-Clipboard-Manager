@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#FBF8F3">
+<title>拾刻 · 剪贴板事件时间轴</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">拾<em>刻</em></span><span class="today" id="todayLabel"></span></div>
+  <div class="cap">
+    <button class="btn primary" id="btnRead">读取剪贴板</button>
+    <button class="btn ghost" id="btnPaste">手动粘贴</button>
+  </div>
+  <div class="status" id="status">复制一段聊天，切回来就行</div>
+</header>
+
+<main class="wrap">
+  <section id="viewTimeline">
+    <div class="summary" id="summary"></div>
+
+    <div class="axis-wrap hidden" id="axisWrap">
+      <div class="axis-head"><span>时间轴</span><small id="axisRange"></small>
+        <button class="axbtn" id="axOut" title="缩小刻度">−</button>
+        <button class="axbtn" id="axIn" title="放大刻度">+</button>
+        <button class="axbtn fit" id="axFit">适应</button></div>
+      <div class="axis-scroll" id="axisScroll">
+        <div class="axis-track" id="axisTrack"></div>
+      </div>
+    </div>
+
+    <div id="timelineBody"></div>
+  </section>
+
+  <section id="viewRemind" class="hidden">
+    <div id="remindBody"></div>
+    <div class="meme-strip" id="memeStrip" style="display:none"></div>
+  </section>
+
+  <section id="viewSettings" class="hidden">
+    <div class="sec-title">采集</div>
+    <div class="row"><div class="lb">打开应用时自动读剪贴板<small>浏览器只允许"人在场时"读，见下方权限说明</small></div><div class="sw" id="swAuto"></div></div>
+    <div class="row"><div class="lb">同一段内容不重复问<small>单位：分钟</small></div><input type="number" id="inpSuppress" min="1" max="1440"></div>
+    <div class="row"><div class="lb">忽略过的内容静默<small>单位：小时</small></div><input type="number" id="inpIgnore" min="1" max="168"></div>
+
+    <div class="sec-title">提醒</div>
+    <div class="row"><div class="lb">系统通知<small>只在你授权后使用</small></div><button class="btn ghost mini" id="btnNotify">授权</button></div>
+    <div class="row"><div class="lb">免打扰<small>提醒落在这里会顺延</small></div><input type="text" id="inpQuiet" placeholder="23:00-08:00"></div>
+    <div class="row"><div class="lb">通勤缓冲<small>有地点时额外提前，单位分钟</small></div><input type="number" id="inpTravel" min="0" max="120"></div>
+
+    <div class="sec-title">邮箱提醒</div>
+    <div class="row"><div class="lb">我的邮箱<small>到点把提醒发到这里</small></div><input type="email" id="inpEmail" placeholder="you@example.com"></div>
+    <div class="row"><div class="lb">发信服务<small>EmailJS：服务号 / 模板号 / 公钥</small></div><button class="btn ghost mini" id="btnMailCfg">配置</button></div>
+    <div class="row"><div class="lb">163 发信网关<small>本机跑 mail-bridge.js，填 http://127.0.0.1:5433/send</small></div><input type="text" id="inpBridge" placeholder="留空则用 EmailJS"></div>
+    <div class="row"><div class="lb">发一封测试邮件<small>点一下就知道通没通</small></div><button class="btn ghost mini" id="btnMailTest">测试</button></div>
+    <div class="note" id="mailNote"></div>
+
+    <div class="sec-title">梗图</div>
+    <div class="row"><div class="lb">提醒时附梗图<small>邮件与站内提醒都会带上</small></div><div class="sw" id="swMeme"></div></div>
+    <div class="meme-lib" id="memeLib"></div>
+    <div class="row"><div class="lb">上传自己的梗图<small>存本地，不上传</small></div><button class="btn ghost mini" id="btnMemeUp">上传</button></div>
+    <div class="row"><div class="lb">梗图生成 API Key<small>OpenAI 兼容；不填就用内置图</small></div><input type="text" id="inpImageKey" placeholder="sk-..."></div>
+
+    <div class="sec-title">权限</div>
+    <div class="row"><div class="lb">通知<small id="permNotify">未申请</small></div><button class="btn ghost mini" id="btnPermNotify">申请</button></div>
+    <div class="row"><div class="lb">持久存储<small id="permPersist">防止浏览器清数据</small></div><button class="btn ghost mini" id="btnPermPersist">申请</button></div>
+    <div class="row"><div class="lb">安装到桌面<small id="permInstall">像 App 一样打开，支持分享文本进来</small></div><button class="btn ghost mini" id="btnInstall">安装</button></div>
+    <div class="note">浏览器**不允许**网页在后台读剪贴板，也没有"发送邮件"的权限——这两件事只有原生/桌面版或一个后端服务能做。本页能做的是：切回前台时读一次、通知授权、安装成 PWA、把提醒排进队列。</div>
+
+    <div class="sec-title">数据</div>
+    <div class="row"><div class="lb">导出日历 .ics<small>带真实结束时间</small></div><button class="btn ghost mini" id="btnIcs">导出</button></div>
+    <div class="row"><div class="lb">导出 JSON 备份<small>整库</small></div><button class="btn ghost mini" id="btnJson">导出</button></div>
+    <div class="row"><div class="lb">清空全部数据<small>原文也一起清</small></div><button class="btn ghost mini" id="btnClear">清空</button></div>
+
+    <div class="sec-title">自检</div>
+    <div class="row"><div class="lb">跑一遍解析测试<small>20 条断言</small></div><button class="btn ghost mini" id="btnSelfTest">运行</button></div>
+    <div class="note" id="about">拾刻 v1.0 · 数据只在本机 localStorage，不上传。除发信与梗图接口外，全程离线。</div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-view="timeline" class="on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h11M4 17h14"/></svg></span>时间轴</button>
+  <button data-view="remind"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12.5" r="8"/><path d="M12 8v5l3 2"/></svg></span>提醒</button>
+  <button data-view="settings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span>设置</button>
+</nav>
+
+<div class="mask" id="mask"></div>
+
+<div class="sheet" id="confirmSheet">
+  <div class="grab"></div>
+  <h3 id="cTitle">检测到一条可能的事件</h3>
+  <div class="src" id="cSrc">来自 微信 · 刚刚</div>
+  <div class="field"><label>事件</label><input type="text" id="cEvent"></div>
+  <div class="field"><label id="cWhenLabel">时间</label>
+    <input type="datetime-local" id="cWhen">
+    <div class="hint hidden" id="cHint"></div>
+  </div>
+  <div class="field hidden" id="cEndField"><label>结束</label><input type="datetime-local" id="cEnd"></div>
+  <div class="field"><label>地点</label><input type="text" id="cWhere" placeholder="未知"></div>
+  <div class="field"><label>人物</label><input type="text" id="cWho" placeholder="未知"></div>
+  <div class="q">提醒方案</div>
+  <div class="chips" id="cPolicy"></div>
+  <div class="field hidden" id="cCustomField" style="margin-top:8px"><label>提前多少小时</label><input type="number" id="cCustomH" min="1" max="72" step="1" value="3"></div>
+  <div class="q">原文（可对照）</div>
+  <div class="raw" id="cRaw"></div>
+  <div id="cMulti" class="hidden">
+    <div class="q" id="cAltTitle">这段里还有别的时间，点一下换成它</div>
+    <div class="chips" id="cAlts"></div>
+    <div class="hint" id="cIgnored" style="color:#8C7B69;margin-top:5px"></div>
+  </div>
+  <div class="acts">
+    <button class="btn ignore" id="cIgnore">忽略</button>
+    <button class="btn primary" id="cAdd">加入时间轴</button>
+  </div>
+</div>
+
+<div class="sheet" id="detailSheet">
+  <div class="grab"></div>
+  <h3 id="dTitle">事件</h3>
+  <div class="src" id="dSrc"></div>
+  <div id="dBody"></div>
+  <div class="acts">
+    <button class="btn ignore" id="dDelete">删除</button>
+    <button class="btn primary" id="dClose">收起</button>
+  </div>
+</div>
+
+<div class="sheet" id="pasteSheet">
+  <div class="grab"></div>
+  <h3>手动粘贴</h3>
+  <div class="src">剪贴板读不到时用这里，识别流程完全一致</div>
+  <div class="field"><label>把那段话粘贴进来</label>
+    <input type="text" id="pText" placeholder="例如：本周五下午2点全员开组会">
+  </div>
+  <div class="acts">
+    <button class="btn ignore" id="pCancel">取消</button>
+    <button class="btn primary" id="pGo">识别</button>
+  </div>
+</div>
+
+<div class="sheet" id="onboardSheet">
+  <div class="grab"></div>
+  <h3>留个邮箱，到点我发信催你</h3>
+  <div class="src">不填也能用，只是人不在的时候叫不醒你。填好之后我会立刻发一封测试信，确认你真能收到。</div>
+  <div class="field"><label>邮箱</label><input type="text" id="obEmail" placeholder="you@example.com"></div>
+  <div class="note">提醒只发你自己；地址存在本机，不上传。真正发信需要一个发信服务（设置里填，或用默认的待发队列）。</div>
+  <div class="acts">
+    <button class="btn ignore" id="obSkip">先跳过</button>
+    <button class="btn primary" id="obSave">保存</button>
+  </div>
+</div>
+
+<div class="sheet" id="mailSheet">
+  <div class="grab"></div>
+  <h3>发信服务（EmailJS）</h3>
+  <div class="src">纯网页能直接调的通用的只有这类客户端邮件服务。三项都填上才算接通。</div>
+  <div class="field"><label>Service ID</label><input type="text" id="mService" placeholder="service_xxx"></div>
+  <div class="field"><label>Template ID</label><input type="text" id="mTemplate" placeholder="template_xxx"></div>
+  <div class="field"><label>Public Key</label><input type="text" id="mPublic" placeholder="xxxxxxxx"></div>
+  <div class="note">模板里请用这些变量：{{to_email}} {{subject}} {{message}} {{meme_html}}</div>
+  <div class="acts">
+    <button class="btn ignore" id="mCancel">取消</button>
+    <button class="btn primary" id="mSave">保存</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+  /* PWA：装到桌面 + 分享文本进来（Android Chrome 支持 share_target） */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () { });
+  }
+  (function () {
+    var p = new URLSearchParams(location.search);
+    var shared = p.get('text') || p.get('title');
+    if (shared) { window.__SHARED__ = shared; }
+  })();
+</script>
+<script src="core.js"></script>
+<script src="tests.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

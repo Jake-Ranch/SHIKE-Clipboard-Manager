@@ -1,0 +1,8 @@
+{
+  "host": "smtp.163.com",
+  "port": 465,
+  "user": "you@163.com",
+  "pass": "这里填邮箱授权码，不要提交到仓库",
+  "from": "you@163.com",
+  "port_http": 5433
+}
